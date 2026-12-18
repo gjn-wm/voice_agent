@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Gemini Live Voice Agent</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>Gemini Live Voice Agent</h1>
+        <p class="subtitle">
+          <code>gemini-live-1</code> · voice + text input · buffered or live voice output
+        </p>
+      </div>
+      <div class="status-group">
+        <span id="api-key-badge" class="badge badge-neutral">Checking .env…</span>
+        <span
+          id="connection-status"
+          class="badge badge-offline"
+          role="status"
+          aria-live="polite"
+        >
+          Offline
+        </span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="control-panel" aria-label="Voice session controls">
+        <section class="orb-card">
+          <div id="voice-orb" class="voice-orb" aria-hidden="true">
+            <div class="voice-orb-core"></div>
+          </div>
+          <p id="turn-state" class="turn-state" role="status" aria-live="polite">
+            Ready to connect
+          </p>
+
+          <div class="meter-row">
+            <span class="meter-label">Mic</span>
+            <progress id="mic-meter" max="1" value="0" aria-label="Microphone audio level"></progress>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Agent</span>
+            <progress id="agent-meter" max="1" value="0" aria-label="Agent voice output level"></progress>
+          </div>
+          <div class="meter-row" id="cache-row">
+            <span class="meter-label">Cache</span>
+            <progress id="cache-meter" max="1" value="0" aria-label="Audio pre-buffer progress"></progress>
+          </div>
+          <p id="cache-status" class="cache-status">
+            Audio cache: waiting (2.0s store before play)
+          </p>
+
+          <div class="primary-actions">
+            <button type="button" id="connect-btn" class="btn btn-primary">
+              Start Voice Session
+            </button>
+            <button
+              type="button"
+              id="mute-btn"
+              class="btn btn-secondary"
+              aria-pressed="false"
+              disabled
+            >
+              Mute Mic
+            </button>
+          </div>
+        </section>
+
+        <section class="settings-card">
+          <h2>Agent Settings</h2>
+          <p class="hint">Applied when starting a session.</p>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="transport-select">Playback Mode</label>
+              <select id="transport-select" name="transport">
+                <option value="websocket" selected>Buffered PCM (WebSocket)</option>
+                <option value="webrtc">Live Stream 0s (WebRTC)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="buffer-select">Audio Cache</label>
+              <select id="buffer-select" name="bufferDelayMs">
+                <option value="2000" selected>2.0s (store then play)</option>
+                <option value="1000">1.0s</option>
+                <option value="3000">3.0s</option>
+                <option value="500">0.5s</option>
+                <option value="0">0s (immediate)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="voice-select">Voice</label>
+            <select id="voice-select" name="voice"></select>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="language-input">Language</label>
+              <input
+                id="language-input"
+                name="language"
+                type="text"
+                value="en-US"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+            </div>
+
+            <div class="field">
+              <label for="thinking-select">Thinking</label>
+              <select id="thinking-select" name="thinkingLevel">
+                <option value="minimal" selected>Minimal (fastest)</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="persona-input">Persona &amp; Style</label>
+            <textarea
+              id="persona-input"
+              name="systemInstruction"
+              rows="4"
+            ></textarea>
+          </div>
+
+          <dl class="meta-list" id="session-meta" hidden>
+            <div>
+              <dt>Session</dt>
+              <dd id="meta-id">—</dd>
+            </div>
+            <div>
+              <dt>Tokens</dt>
+              <dd id="meta-tokens">0 (0 cached)</dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
+
+      <section class="conversation-panel" aria-label="Live conversation">
+        <div id="alert-banner" class="alert-banner" role="alert" hidden></div>
+        <div id="warning-banner" class="warning-banner" role="status" aria-live="polite" hidden></div>
+
+        <div class="transcript-header">
+          <h2>Conversation</h2>
+          <button type="button" id="clear-btn" class="btn btn-ghost">
+            Clear
+          </button>
+        </div>
+
+        <ol id="transcript-list" class="transcript-list" aria-live="polite">
+          <li class="empty-state">
+            Click <strong>Start Voice Session</strong> to talk by microphone, or type a message below — incoming voice audio is cached for 2 seconds before playing.
+          </li>
+        </ol>
+
+        <form id="text-form" class="composer" novalidate>
+          <label for="text-input" class="visually-hidden">Type a message to the voice agent</label>
+          <textarea
+            id="text-input"
+            name="message"
+            rows="2"
+            placeholder="Type a message (Enter sends, Shift+Enter adds newline)…"
+            enterkeyhint="send"
+          ></textarea>
+          <button type="submit" id="send-btn" class="btn btn-primary">
+            Send
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <audio id="remote-audio" autoplay playsinline></audio>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
